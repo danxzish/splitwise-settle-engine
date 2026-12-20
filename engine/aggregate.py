@@ -54,7 +54,7 @@ def add_weights(df: pd.DataFrame) -> pd.DataFrame:
 
 def explode(df: pd.DataFrame, col: str) -> pd.DataFrame:
     e = df[df["relevant"] == True].explode(col).dropna(subset=[col])  # noqa: E712
-    return e.rename(columns={col: "code"})
+    return e.rename(columns={col: "code"}).reset_index(drop=True)
 
 
 def opportunity_table(df: pd.DataFrame, controllability: dict | None = None) -> pd.DataFrame:
