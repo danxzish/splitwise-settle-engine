@@ -7,6 +7,8 @@ Cost guard: MAX_TOTAL results overall (~$0.0018 each on the free tier).
 from __future__ import annotations
 
 import os
+from datetime import timedelta
+from decimal import Decimal
 
 from apify_client import ApifyClient
 
@@ -28,12 +30,18 @@ def run() -> list[dict]:
                "maxItems": PER_COMMUNITY, "maxPostCount": 15, "maxComments": 25,
                "skipCommunity": True, "skipUserPosts": True, "includeNSFW": False}
         try:
-            r = client.actor("trudax/reddit-scraper-lite").call(run_input=inp, timeout_secs=1800)
+            r = client.actor("trudax/reddit-scraper-lite").call(
+                run_input=inp, run_timeout=timedelta(minutes=30),
+                max_total_charge_usd=Decimal("0.60"))  # cost cap per community
         except Exception as e:  # noqa: BLE001
             print("apify run failed", c, e)
             continue
         n0 = len(rows)
-        for it in client.dataset(r["defaultDatasetId"]).iterate_items():
+        ds = r["defaultDatasetId"] if isinstance(r, dict) else getattr(r, "default_dataset_id", None)
+        if not ds:
+            print("no dataset for", c, r)
+            continue
+        for it in client.dataset(ds).iterate_items():
             kind = "comment" if it.get("dataType") == "comment" else "submission"
             text = f"{it.get('title') or ''}\n{it.get('body') or ''}".strip()
             if not text or text in ("[deleted]", "[removed]"):
