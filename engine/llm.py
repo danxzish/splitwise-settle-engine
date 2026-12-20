@@ -31,7 +31,7 @@ def available() -> bool:
 
 
 def model_name() -> str:
-    return os.environ.get("GEMINI_MODEL", "gemini-flash-latest")
+    return os.environ.get("GEMINI_MODEL") or "gemini-flash-latest"
 
 
 def generate(system: str, user: str, schema=None, temperature: float = 0.0,
@@ -60,5 +60,6 @@ def generate(system: str, user: str, schema=None, temperature: float = 0.0,
             return out
         except Exception as e:  # noqa: BLE001  (rate limits, transient JSON errors)
             last = e
+            print(f"  gemini error (try {attempt + 1}): {str(e)[:300]}", flush=True)
             time.sleep(min(60, 5 * 2 ** attempt))
     raise RuntimeError(f"Gemini call failed after {max_retries} tries: {last}")
