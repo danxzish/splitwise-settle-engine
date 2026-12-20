@@ -7,7 +7,7 @@
 | App Store reviews (India) | 871 | 802 eligible → sample | 344* | |
 | Reddit posts + comments (8 Indian subreddits, via Apify) | 1,470 | 562 after the money-words filter | 562 | 895 were off-topic thread comments |
 | Blogs / public forums | 92 chunks | 86 | 86 | 16 articles + public forum threads |
-| **Total** | **~7,990** | | **3,148** | Gemini 3.5 Flash-Lite (most), 3.6 Flash (first 80) |
+| **Total** | **7,986** | | **3,148** | Gemini 3.5 Flash-Lite (2,688), 3.6 Flash (420), 3.5 Flash (40) |
 
 *Sampled 2,500 store reviews in total, stratified by source × star rating.
 
