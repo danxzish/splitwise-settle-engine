@@ -30,8 +30,34 @@ def available() -> bool:
     return bool(_key())
 
 
+_RESOLVED: dict = {}
+PREFERRED = ["gemini-3.6-flash", "gemini-3.5-flash", "gemini-3-flash", "gemini-2.5-flash"]
+
+
 def model_name() -> str:
-    return os.environ.get("GEMINI_MODEL") or "gemini-flash-latest"
+    """GEMINI_MODEL if set, else the newest available Flash model for this key."""
+    if os.environ.get("GEMINI_MODEL"):
+        return os.environ["GEMINI_MODEL"]
+    if "name" in _RESOLVED:
+        return _RESOLVED["name"]
+    name = PREFERRED[0]
+    try:
+        from google import genai  # noqa: PLC0415
+        names = []
+        for m in genai.Client(api_key=_key()).models.list():
+            acts = getattr(m, "supported_actions", None) or []
+            n = m.name.split("/")[-1]
+            if "generateContent" in acts and "flash" in n and not any(
+                    x in n for x in ("lite", "image", "tts", "live", "audio", "preview", "exp", "thinking")):
+                names.append(n)
+        ranked = [p for p in PREFERRED if p in names] or sorted(names, reverse=True)
+        if ranked:
+            name = ranked[0]
+    except Exception as e:  # noqa: BLE001
+        print("model discovery failed, using default:", e)
+    _RESOLVED["name"] = name
+    print("Gemini model:", name, flush=True)
+    return name
 
 
 def generate(system: str, user: str, schema=None, temperature: float = 0.0,
