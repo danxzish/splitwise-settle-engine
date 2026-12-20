@@ -69,10 +69,10 @@ def code_items(df: pd.DataFrame, batch_size: int = 20, max_items: int | None = N
     todo = df[df["route"] == "llm"]
     if max_items and len(todo) > max_items:
         # stratified by source + rating so the sample keeps the corpus mix
-        todo = (todo.assign(_k=todo["source"] + todo["rating"].astype(str))
-                    .groupby("_k", group_keys=False)
-                    .apply(lambda g: g.sample(max(1, round(len(g) * max_items / len(todo))), random_state=7))
-                    .drop(columns="_k"))
+        frac = max_items / len(todo)
+        key = todo["source"] + todo["rating"].fillna(0).astype(int).astype(str)
+        todo = pd.concat([g.sample(max(1, round(len(g) * frac)), random_state=7)
+                          for _, g in todo.groupby(key)])
     done = {}
     if CODED.exists():
         for line in CODED.read_text().splitlines():
