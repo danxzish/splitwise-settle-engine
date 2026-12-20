@@ -64,8 +64,9 @@ def pullpush(max_per_query: int = 100) -> list[dict]:
                                        title=title, date=time.strftime("%Y-%m-%d", time.gmtime(d.get("created_utc", 0))),
                                        score=d.get("score"), url=url,
                                        source_detail=f"r/{d.get('subreddit', sub)} q={q}"))
-                time.sleep(1.0)
-        print(f"query '{q}': {len(rows)} rows so far")
+                time.sleep(0.6)
+        print(f"query '{q}': {len(rows)} rows so far", flush=True)
+        write_jsonl("reddit", rows)   # checkpoint so a timeout never loses data
     return rows
 
 
@@ -89,7 +90,7 @@ def reddit_json(limit: int = 100) -> list[dict]:
 
 if __name__ == "__main__":
     rows = pullpush()
-    if len(rows) < 200:
+    if len(rows) < 200:  # PullPush down or thin
         print("PullPush returned little; trying Reddit public JSON")
         rows += reddit_json()
     write_jsonl("reddit", rows)
