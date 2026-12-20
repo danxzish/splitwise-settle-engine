@@ -28,7 +28,7 @@ PP = "https://api.pullpush.io/reddit/search"
 
 
 def _get(url, params):
-    for attempt in range(3):
+    for attempt in range(2):
         try:
             r = requests.get(url, params=params, headers=UA, timeout=40)
             if r.status_code == 200:
@@ -40,9 +40,12 @@ def _get(url, params):
     return None
 
 
-def pullpush(max_per_query: int = 100) -> list[dict]:
-    rows = []
+def pullpush(max_per_query: int = 100, budget_s: int = 55 * 60) -> list[dict]:
+    rows, t0 = [], time.time()
     for q in QUERIES:
+        if time.time() - t0 > budget_s:
+            print("time budget reached, stopping", flush=True)
+            break
         for kind in ("submission", "comment"):
             for sub in SUBREDDITS:
                 data = _get(f"{PP}/{kind}/", {"q": q, "subreddit": sub, "size": max_per_query})

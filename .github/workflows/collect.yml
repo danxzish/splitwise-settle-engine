@@ -2,14 +2,18 @@ name: collect-and-code
 on:
   workflow_dispatch:
     inputs:
+      collect:
+        description: "Collect fresh data (false = re-code existing data only)"
+        default: "true"
       code:
-        description: "Run LLM coding too (needs GEMINI_API_KEY secret)"
+        description: "Run LLM coding (needs GEMINI_API_KEY secret)"
         default: "true"
       max_items:
         description: "Cap on items sent to the LLM"
         default: "2500"
 permissions:
   contents: write
+concurrency: { group: collect, cancel-in-progress: false }
 jobs:
   run:
     runs-on: ubuntu-latest
@@ -20,19 +24,31 @@ jobs:
         with: { python-version: "3.11" }
       - run: pip install -r requirements.txt
       - name: Collect public data
+        if: inputs.collect == 'true'
         run: |
           python -m collect.app_stores || echo "app stores failed"
           python -m collect.blogs || echo "blogs failed"
-          timeout 90m python -m collect.reddit || echo "reddit failed/timeout"
-      - name: Prefilter + LLM coding
-        env:
-          GEMINI_API_KEY: ${{ inputs.code == 'true' && secrets.GEMINI_API_KEY || '' }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
-        run: python -m engine.pipeline --max-items ${{ inputs.max_items }}
-      - name: Commit data
+          timeout 70m python -m collect.reddit || echo "reddit failed/timeout"
+      - name: Prefilter
+        run: GEMINI_API_KEY= python -m engine.pipeline
+      - name: Save raw data
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/
-          git commit -m "data: collect + code run ${{ github.run_id }}" || echo "nothing to commit"
-          git push
+          git commit -m "data: collected (run ${{ github.run_id }})" || echo "nothing to commit"
+          git pull --rebase -X ours origin main && git push
+      - uses: actions/upload-artifact@v4
+        with: { name: raw-data, path: data/ }
+      - name: LLM coding
+        if: inputs.code == 'true'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+        run: python -m engine.pipeline --max-items ${{ inputs.max_items }}
+      - name: Save coded data
+        if: always() && inputs.code == 'true'
+        run: |
+          git add data/
+          git commit -m "data: coded (run ${{ github.run_id }})" || echo "nothing to commit"
+          git pull --rebase -X ours origin main && git push
