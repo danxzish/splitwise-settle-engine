@@ -32,6 +32,11 @@ def available() -> bool:
 
 _RESOLVED: dict = {}
 PREFERRED = ["gemini-3.6-flash", "gemini-3.5-flash", "gemini-3-flash", "gemini-2.5-flash"]
+# Free-tier daily quotas are per model, so when one model's daily quota is
+# used up the run moves to the next one. Each coded item records its model.
+FALLBACK = ["gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite",
+            "gemini-3.1-flash-lite", "gemini-2.5-flash", "gemini-2.5-flash-lite"]
+_EXHAUSTED: set = set()
 
 
 def model_name() -> str:
@@ -77,15 +82,29 @@ def generate(system: str, user: str, schema=None, temperature: float = 0.0,
         cfg.response_mime_type = "application/json"
         cfg.response_schema = schema
     last = None
-    for attempt in range(max_retries):
+    attempt = 0
+    while attempt < max_retries:
+        model = model_name()
         try:
-            resp = client.models.generate_content(model=model_name(), contents=user, config=cfg)
+            resp = client.models.generate_content(model=model, contents=user, config=cfg)
             out = json.loads(resp.text) if schema is not None else resp.text
+            if isinstance(out, dict):
+                out["_model"] = model
             if use_cache:
                 path.write_text(json.dumps(out, ensure_ascii=False))
             return out
         except Exception as e:  # noqa: BLE001  (rate limits, transient JSON errors)
             last = e
-            print(f"  gemini error (try {attempt + 1}): {str(e)[:300]}", flush=True)
+            msg = str(e)
+            print(f"  gemini error ({model}, try {attempt + 1}): {msg[:200]}", flush=True)
+            if ("PerDay" in msg or "per day" in msg.lower() or "NOT_FOUND" in msg) and not os.environ.get("GEMINI_MODEL"):
+                _EXHAUSTED.add(model)
+                nxt = [m for m in FALLBACK if m not in _EXHAUSTED]
+                if not nxt:
+                    break
+                _RESOLVED["name"] = nxt[0]
+                print("  switching model ->", nxt[0], flush=True)
+                continue          # model switch doesn't count as a retry
+            attempt += 1
             time.sleep(min(60, 5 * 2 ** attempt))
-    raise RuntimeError(f"Gemini call failed after {max_retries} tries: {last}")
+    raise RuntimeError(f"Gemini call failed: {last}")

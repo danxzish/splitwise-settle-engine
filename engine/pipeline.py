@@ -65,14 +65,18 @@ def _batch_prompt(rows: list[dict]) -> str:
     return "Code these items:\n\n" + "\n\n".join(lines)
 
 
-def code_items(df: pd.DataFrame, batch_size: int = 20, max_items: int | None = None) -> list[dict]:
+def code_items(df: pd.DataFrame, batch_size: int = 40, max_items: int | None = None) -> list[dict]:
     todo = df[df["route"] == "llm"]
-    if max_items and len(todo) > max_items:
-        # stratified by source + rating so the sample keeps the corpus mix
-        frac = max_items / len(todo)
-        key = todo["source"] + todo["rating"].fillna(0).astype(int).astype(str)
-        todo = pd.concat([g.sample(max(1, round(len(g) * frac)), random_state=7)
-                          for _, g in todo.groupby(key)])
+    store = todo["source"].isin(["play_store", "app_store"])
+    if max_items and store.sum() > max_items:
+        # Store reviews are sampled, stratified by source x star rating so the
+        # sample keeps the corpus mix. Reddit/blog items are always coded in full.
+        st_ = todo[store]
+        frac = max_items / len(st_)
+        key = st_["source"] + st_["rating"].fillna(0).astype(int).astype(str)
+        st_ = pd.concat([g.sample(max(1, round(len(g) * frac)), random_state=7)
+                         for _, g in st_.groupby(key)])
+        todo = pd.concat([st_, todo[~store]])
     done = {}
     if CODED.exists():
         for line in CODED.read_text().splitlines():
@@ -84,7 +88,7 @@ def code_items(df: pd.DataFrame, batch_size: int = 20, max_items: int | None = N
         for i in range(0, len(rows), batch_size):
             chunk = rows[i:i + batch_size]
             out = llm.generate(CODER_SYSTEM, _batch_prompt(chunk), schema=Batch)
-            got = {o["id"]: o for o in out.get("items", [])}
+            got = {o["id"]: {**o, "model": out.get("_model")} for o in out.get("items", [])}
             for r in chunk:
                 o = got.get(r["id"])
                 if o is None:          # model dropped an item: record it, don't invent
@@ -102,7 +106,7 @@ def code_items(df: pd.DataFrame, batch_size: int = 20, max_items: int | None = N
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--max-items", type=int, default=None)
-    ap.add_argument("--batch-size", type=int, default=20)
+    ap.add_argument("--batch-size", type=int, default=40)
     a = ap.parse_args()
     df = prefilter(load_raw())
     df.to_csv(CORPUS, index=False)
