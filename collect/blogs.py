@@ -28,6 +28,14 @@ ARTICLES = [
     "https://www.businessinsider.in/i-never-fight-with-roommates-over-bills-because-of-this-genius-expense-splitting-app/articleshow/57619621.cms",
     "https://www.androidauthority.com/excel-sheets-vs-splitwise-3493094",
     "https://medium.com/chillr/settling-with-friends-made-easy-with-chillr-43cd39aea814",
+    # public forum threads (no login needed to read)
+    "https://www.teamblind.com/post/dear-fellow-indians-how-do-you-split-bills-with-your-siblings-fpc1cctq",
+    "https://www.teamblind.com/post/my-roommate-owe-me1000-and-there-is-no-contractproof-e8vlagsj",
+    "https://www.teamblind.com/post/friend-took-interest-free-loan-not-yet-returned-tgrebctg",
+    "https://www.teamblind.com/post/maybe-i-want-to-rant-or-am-i-finding-a-pattern-zttqekcx",
+    "https://www.teamblind.com/post/close-friend-staying-with-me-for-over-a-month-for-external-work-eievk6wx",
+    "https://inkl.com/news/the-splitwise-app-is-excellent-for-divvying-up-the-bill-but-it-can-t-fix-human-nature",
+    "https://www.producthunt.com/p/splitwise/splitwise",
 ]
 
 
