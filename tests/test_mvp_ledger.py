@@ -46,5 +46,5 @@ def test_payment_reduces_pairwise_debt():
 
 
 def test_headline_is_code_written():
-    assert headline("B", [{"from": "B", "to": "A", "amount": 50.0}]) == "You pay A ₹50.00"
+    assert headline("B", [{"from": "B", "to": "A", "amount": 50.0}]) == "You pay A ₹50"
     assert headline("Z", []) == "You are square"

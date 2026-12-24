@@ -26,7 +26,7 @@ Never add, subtract or round numbers yourself.
 
 Write:
 - group_message: a neutral, warm message the organiser pastes in the group chat to close the trip.
-  It states the trip is closed, total spent, that everyone has a personal breakdown, and what to do
+  It states the trip is closed, total spent (write it exactly as total_spent_text), that everyone has a personal breakdown, and what to do
   if something looks off. No names singled out, no guilt, no urgency words ("ASAP", "pending since").
   <=90 words, Hinglish allowed if the notes were Hinglish.
 - one card per person: headline (who they pay / are owed, from TRANSFERS), and 'why' lines listing

@@ -12,6 +12,7 @@ import streamlit as st
 from engine import llm
 from mvp import workflow
 from mvp.ledger import compute
+from mvp.workflow import rs
 
 st.set_page_config(page_title="Trip Close-out", page_icon="🧾", layout="centered")
 
@@ -134,14 +135,14 @@ if "result" in ss:
     c2.metric("Payments needed", len(facts.get("transfers_used", facts["transfers"])))
     st.subheader("Who pays whom")
     for t in facts.get("transfers_used", facts["transfers"]):
-        st.markdown(f"- **{t['from']}** → **{t['to']}**: ₹{t['amount']:,.2f}")
+        st.markdown(f"- **{t['from']}** → **{t['to']}**: {rs(t['amount'])}")
     st.subheader("Everyone's numbers")
     st.dataframe(pd.DataFrame({"paid": facts["paid"], "fair share": facts["share"],
-                               "already settled": facts["already_settled"], "net (+ is owed)": facts["net"]}),
+                               "paid back already (+) / received (−)": facts["already_settled"], "net (+ is owed)": facts["net"]}),
                  width='stretch')
     if cards.get("group_message"):
         st.subheader("Message to close the trip (copy and paste it yourself)")
-        st.code(cards["group_message"], language=None)
+        st.code(cards["group_message"], language=None, wrap_lines=True)
     if cards.get("cards"):
         st.subheader("Personal breakdowns")
         for c in cards["cards"]:
@@ -149,7 +150,8 @@ if "result" in ss:
                 for line in c["why"]:
                     st.markdown(f"- {line['text']}")
                 st.caption(f"Likely question: {c['likely_doubt']}")
-                st.code(c["headline"] + "\n" + "\n".join("• " + x["text"] for x in c["why"]), language=None)
+                st.code(c["headline"] + "\n" + "\n".join("• " + x["text"] for x in c["why"]), language=None,
+                        wrap_lines=True)
     if problems:
         with st.expander("Quality checks"):
             st.write(problems)
