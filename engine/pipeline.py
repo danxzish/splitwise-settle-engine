@@ -76,7 +76,10 @@ def code_items(df: pd.DataFrame, batch_size: int = 40, max_items: int | None = N
         key = st_["source"] + st_["rating"].fillna(0).astype(int).astype(str)
         st_ = pd.concat([g.sample(max(1, round(len(g) * frac)), random_state=7)
                          for _, g in st_.groupby(key)])
-        todo = pd.concat([st_, todo[~store]])
+        golden_p = DATA / "golden.csv"
+        golden_ids = set(pd.read_csv(golden_p)["id"]) if golden_p.exists() else set()
+        extra = todo[store & todo["id"].isin(golden_ids) & ~todo["id"].isin(st_["id"])]
+        todo = pd.concat([st_, extra, todo[~store]])   # golden-set items are always coded
     done = {}
     if CODED.exists():
         for line in CODED.read_text().splitlines():
