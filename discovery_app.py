@@ -92,7 +92,7 @@ else:
             x=alt.X("opportunity_score:Q", title="Opportunity score"),
             y=alt.Y("driver:N", sort="-x", title=None, axis=alt.Axis(labelLimit=260)),
             tooltip=["driver", "metric_node", "items", "prevalence_reweighted_%", "open_or_slow_%"]),
-            use_container_width=True)
+            width='stretch')
         st.dataframe(opp, width='stretch', hide_index=True)
         st.subheader("By step of the metric funnel")
         st.dataframe(opp.groupby("metric_node")[["items", "prevalence_reweighted_%", "opportunity_score"]]

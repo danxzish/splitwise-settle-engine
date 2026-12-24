@@ -1,6 +1,6 @@
 # AI Evidence Log: Splitwise settle-speed discovery engine
 
-**Engine:** https://github.com/danxzish/splitwise-settle-engine (live app: _add Streamlit URL_)
+**Engine:** https://splitwise-settle-engine-disc.streamlit.app (code: https://github.com/danxzish/splitwise-settle-engine) · **MVP:** https://splitwise-settle-engine.streamlit.app
 **Run date:** 20 Dec 2026 · **Coder model:** Gemini 3.5 Flash-Lite (2,688 items), 3.6 Flash (420) and 3.5 Flash (40); the model switches when a free-tier daily quota runs out, temperature 0, JSON-schema output
 
 ## 1. Sources and volume
