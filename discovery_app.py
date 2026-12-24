@@ -87,7 +87,12 @@ else:
         opp = agg.opportunity_table(df, ctrl)
         st.subheader("Opportunity areas, ranked")
         st.caption("opportunity_score = re-weighted prevalence x (1 + share still open/slow) x controllability")
-        st.bar_chart(opp.set_index("driver")["opportunity_score"])
+        import altair as alt  # noqa: PLC0415
+        st.altair_chart(alt.Chart(opp).mark_bar(color="#1f6fb2").encode(
+            x=alt.X("opportunity_score:Q", title="Opportunity score"),
+            y=alt.Y("driver:N", sort="-x", title=None, axis=alt.Axis(labelLimit=260)),
+            tooltip=["driver", "metric_node", "items", "prevalence_reweighted_%", "open_or_slow_%"]),
+            use_container_width=True)
         st.dataframe(opp, width='stretch', hide_index=True)
         st.subheader("By step of the metric funnel")
         st.dataframe(opp.groupby("metric_node")[["items", "prevalence_reweighted_%", "opportunity_score"]]
